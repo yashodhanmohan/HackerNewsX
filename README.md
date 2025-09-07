@@ -4,12 +4,13 @@ A modern, sleek interface for Hacker News built with Next.js, TypeScript, and sh
 
 ## Features
 
-- 🎨 **Modern UI**: Clean, responsive design with shadcn/ui components
-- 📱 **Mobile-First**: Fully responsive layout that works on all devices
+- 🎨 **Modern UI**: Clean, flat design with shadcn/ui components
+- 📱 **Responsive Layout**: Two-panel layout similar to Gmail
 - ⚡ **Fast Loading**: Optimized API routes and loading states
-- 🌙 **Dark Mode**: Built-in dark mode support
+- 🌙 **Dark/Light Mode**: Built-in theme toggle with localStorage persistence
 - 🔄 **Real-time Data**: Fetches latest stories from Hacker News API
 - 📊 **Multiple Views**: Top, New, and Best stories tabs
+- 💬 **Comments Panel**: Click any story to view comments in the right panel
 - 🚀 **Vercel Ready**: Optimized for deployment on Vercel
 
 ## Tech Stack
@@ -43,11 +44,18 @@ A modern, sleek interface for Hacker News built with Next.js, TypeScript, and sh
 
 ## API Routes
 
-The application includes a serverless API route at `/api/stories` that:
+The application includes two serverless API routes:
+
+### `/api/stories`
 - Fetches data from the Hacker News API
 - Handles CORS issues by proxying requests
 - Supports different story types: `top`, `new`, `best`
 - Returns formatted story data
+
+### `/api/comments`
+- Fetches comments for a specific story
+- Handles CORS issues by proxying requests
+- Returns formatted comment data with HTML content
 
 ## Deployment
 
@@ -90,23 +98,37 @@ src/
 
 ## Features in Detail
 
+### Two-Panel Layout
+- **Left Panel**: Stories list with flat, minimal design
+- **Right Panel**: Comments view (Gmail-style)
+- Click any story to view its comments
+- Responsive design that works on all screen sizes
+
 ### Story Cards
 - Numbered ranking badges
-- Clickable titles that open in new tabs
+- Flat design with subtle hover effects
 - Story metadata (points, author, time, comments)
 - Domain extraction for external links
-- Hover effects and smooth transitions
+- Selected state highlighting
+
+### Comments Panel
+- Real-time comment loading
+- HTML content rendering
+- Author and timestamp information
+- Scrollable comment list
+- Loading states and error handling
+
+### Theme Support
+- Dark/Light mode toggle with smooth animations
+- localStorage persistence for theme preference
+- System preference detection on first visit
+- Consistent design across themes
 
 ### Navigation
-- Tab-based navigation between story types
+- Tab-based navigation with smooth sliding animations
 - Loading states with skeleton components
 - Error handling for failed requests
-
-### Responsive Design
-- Mobile-first approach
-- Flexible grid layouts
-- Optimized typography and spacing
-- Touch-friendly interactions
+- Independent scrolling for stories and comments panels
 
 ## Contributing
 

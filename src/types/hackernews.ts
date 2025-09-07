@@ -19,6 +19,8 @@ export interface HackerNewsComment {
   text: string;
   time: number;
   type: 'comment';
+  deleted?: boolean;
+  dead?: boolean;
 }
 
 export type StoryType = 'top' | 'new' | 'best';
