@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+# Block access to API routes (they're server-side only)
+Disallow: /api/
+
+# Block access to admin or internal pages if any
+Disallow: /admin/
+Disallow: /_next/
+Disallow: /static/
+
+# Sitemap
+Sitemap: https://hacker-news-x.vercel.app/sitemap.xml
