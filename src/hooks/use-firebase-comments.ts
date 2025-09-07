@@ -1,9 +1,7 @@
 'use client';
 
-import { database } from '@/lib/firebase';
 import { HackerNewsComment } from '@/types/hackernews';
-import { get, off, onValue, ref } from 'firebase/database';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface UseFirebaseCommentsOptions {
   limit?: number;
@@ -15,6 +13,7 @@ interface UseFirebaseCommentsReturn {
   loading: boolean;
   error: string | null;
   connected: boolean;
+  isTransitioning: boolean;
   refetch: () => Promise<void>;
 }
 
@@ -28,160 +27,76 @@ export function useFirebaseComments(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
-
-  // Track active subscriptions
-  const subscriptionsRef = useRef<Map<number, any>>(new Map());
-  const commentIdsRef = useRef<number[]>([]);
-
-  const cleanupSubscriptions = useCallback(() => {
-    subscriptionsRef.current.forEach((unsubscribe, commentId) => {
-      try {
-        const commentRef = ref(database, `v0/item/${commentId}`);
-        off(commentRef, 'value', unsubscribe);
-      } catch (err) {
-        console.error(`Error unsubscribing from comment ${commentId}:`, err);
-      }
-    });
-    subscriptionsRef.current.clear();
-  }, []);
-
-  const subscribeToComment = useCallback((commentId: number) => {
-    if (subscriptionsRef.current.has(commentId)) return;
-
-    try {
-      const commentRef = ref(database, `v0/item/${commentId}`);
-
-      const unsubscribe = onValue(
-        commentRef,
-        (snapshot) => {
-          const commentData = snapshot.val();
-
-          if (commentData && commentData.type === 'comment' && !commentData.deleted && !commentData.dead) {
-            setComments(prevComments => {
-              const existingIndex = prevComments.findIndex(c => c.id === commentId);
-              const newComment = commentData as HackerNewsComment;
-
-              if (existingIndex !== -1) {
-                // Update existing comment
-                const updatedComments = [...prevComments];
-                updatedComments[existingIndex] = newComment;
-                return updatedComments;
-              } else {
-                // Add new comment
-                return [...prevComments, newComment].sort((a, b) => a.time - b.time);
-              }
-            });
-          }
-        },
-        (error) => {
-          console.error(`Error subscribing to comment ${commentId}:`, error);
-          setError(`Failed to subscribe to comment ${commentId}`);
-        }
-      );
-
-      subscriptionsRef.current.set(commentId, unsubscribe);
-    } catch (err) {
-      console.error(`Failed to subscribe to comment ${commentId}:`, err);
-    }
-  }, []);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const fetchComments = useCallback(async () => {
-    if (!storyId) return;
+    if (!enabled || !storyId || storyId === 0) {
+      setComments([]);
+      setLoading(false);
+      setConnected(false);
+      setIsTransitioning(false);
+      return;
+    }
 
     try {
+      setIsTransitioning(true);
       setLoading(true);
       setError(null);
 
-      // First, get the story to get comment IDs
-      const storyRef = ref(database, `v0/item/${storyId}`);
-      const storySnapshot = await get(storyRef);
+      // Clear existing comments when fetching new story
+      setComments([]);
 
-      if (!storySnapshot.exists()) {
-        throw new Error('Story not found');
-      }
-
-      const storyData = storySnapshot.val();
-
-      if (!storyData.kids || storyData.kids.length === 0) {
-        setComments([]);
-        setLoading(false);
-        setConnected(true);
-        return;
-      }
-
-      const commentIds = storyData.kids.slice(0, limit);
-      commentIdsRef.current = commentIds;
-
-      // Subscribe to each comment
-      commentIds.forEach(commentId => {
-        subscribeToComment(commentId);
+      // Use the optimized API route instead of individual Firebase calls
+      const response = await fetch(`/api/comments?id=${storyId}`, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch comments: ${response.status}`);
+      }
+
+      const commentsData = await response.json();
+
+      if (Array.isArray(commentsData)) {
+        // Sort comments by time (oldest first)
+        const sortedComments = commentsData.sort((a: HackerNewsComment, b: HackerNewsComment) => a.time - b.time);
+        setComments(sortedComments);
+      } else if (commentsData.error) {
+        throw new Error(commentsData.error);
+      } else {
+        setComments([]);
+      }
 
       setConnected(true);
       setLoading(false);
+      setIsTransitioning(false);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch comments';
       setError(errorMessage);
+      setComments([]);
       setLoading(false);
       setConnected(false);
+      setIsTransitioning(false);
     }
-  }, [storyId, limit, subscribeToComment]);
+  }, [storyId, enabled]);
 
   const refetch = useCallback(async () => {
-    cleanupSubscriptions();
     await fetchComments();
-  }, [cleanupSubscriptions, fetchComments]);
+  }, [fetchComments]);
 
-  // Set up subscription to story for real-time comment updates
+  // Fetch comments when storyId or enabled state changes
   useEffect(() => {
-    if (!enabled || !storyId) return;
-
-    const storyRef = ref(database, `v0/item/${storyId}`);
-
-    const unsubscribeStory = onValue(
-      storyRef,
-      (snapshot) => {
-        if (!snapshot.exists()) return;
-
-        const storyData = snapshot.val();
-
-        if (storyData.kids) {
-          const newCommentIds = storyData.kids.slice(0, limit);
-
-          // Check if comment list has changed
-          const currentIds = commentIdsRef.current;
-          const addedIds = newCommentIds.filter(id => !currentIds.includes(id));
-
-          if (addedIds.length > 0) {
-            commentIdsRef.current = newCommentIds;
-
-            // Subscribe to new comments
-            addedIds.forEach(commentId => {
-              subscribeToComment(commentId);
-            });
-          }
-        }
-      },
-      (error) => {
-        console.error('Error subscribing to story for comments:', error);
-        setError('Failed to subscribe to story updates');
-      }
-    );
-
-    // Initial fetch
     fetchComments();
-
-    return () => {
-      off(storyRef, 'value', unsubscribeStory);
-      cleanupSubscriptions();
-    };
-  }, [enabled, storyId, limit, fetchComments, subscribeToComment, cleanupSubscriptions]);
+  }, [fetchComments]);
 
   return {
     comments,
     loading,
     error,
     connected,
+    isTransitioning,
     refetch,
   };
 }

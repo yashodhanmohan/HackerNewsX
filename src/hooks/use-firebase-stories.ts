@@ -127,6 +127,12 @@ export function useFirebaseStories(
   useEffect(() => {
     if (!enabled) return;
 
+    // Clear stories and cleanup previous subscriptions when story type changes
+    cleanupSubscriptions();
+    setStories([]);
+    setLoading(true);
+    setError(null);
+
     // Subscribe to story IDs list for real-time updates
     const dbStoryIdsRef = ref(database, `v0/${storyType}stories`);
 

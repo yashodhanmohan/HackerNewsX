@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { RefreshCw } from 'lucide-react';
+import { Pin, PinOff } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { StoryType } from '@/types/hackernews';
 import { ErrorBoundary } from '@/components/error-boundary';
 import useHackerNews from '@/hooks/use-hackernews';
+import useBookmarks from '@/hooks/use-bookmarks';
 import TabNavigation from '@/components/tab-navigation';
 import StoryCard from '@/components/story-card';
 import StoryDetail from '@/components/story-detail';
@@ -16,20 +17,30 @@ import ErrorState from '@/components/error-state';
 import ConnectionStatus from '@/components/connection-status';
 
 export default function Home() {
+  const [showBookmarks, setShowBookmarks] = useState(false);
+
   const {
     stories,
     selectedStory,
     comments,
     loading,
     commentsLoading,
+    commentsTransitioning,
     error,
     activeTab,
     connected,
+    isRead,
+    markAsUnread,
     setActiveTab,
     selectStory,
     clearSelection,
     refetchStories,
   } = useHackerNews();
+
+  const {
+    toggleBookmark,
+    isBookmarked,
+  } = useBookmarks();
 
   const tabs = useMemo(() => [
     { id: 'top' as StoryType, label: 'Top' },
@@ -37,18 +48,27 @@ export default function Home() {
     { id: 'best' as StoryType, label: 'Best' },
   ], []);
 
+  const filteredStories = useMemo(() => {
+    if (showBookmarks) {
+      return stories.filter(story => isBookmarked(story.id));
+    }
+    return stories;
+  }, [stories, showBookmarks, isBookmarked]);
+
   const handleTabChange = useCallback((type: StoryType) => {
     setActiveTab(type);
     clearSelection();
+    setShowBookmarks(false); // Reset to normal view when changing tabs
   }, [setActiveTab, clearSelection]);
 
   const handleStoryClick = useCallback((story: any) => {
     selectStory(story);
   }, [selectStory]);
 
-  const handleRefresh = useCallback(() => {
-    refetchStories();
-  }, [refetchStories]);
+  const handleToggleBookmarks = useCallback(() => {
+    setShowBookmarks(prev => !prev);
+    clearSelection();
+  }, [clearSelection]);
 
   return (
     <ErrorBoundary>
@@ -70,16 +90,19 @@ export default function Home() {
                       connected ? 'connected' :
                       error ? 'error' : 'disconnected'
                     }
-                    onRetry={error ? handleRefresh : undefined}
+                    onRetry={error ? refetchStories : undefined}
                   />
                   <Button
-                    variant="outline"
+                    variant={showBookmarks ? "default" : "outline"}
                     size="icon"
-                    onClick={handleRefresh}
-                    disabled={loading}
-                    aria-label="Refresh stories"
+                    onClick={handleToggleBookmarks}
+                    aria-label={showBookmarks ? "Show all stories" : "Show bookmarked stories"}
                   >
-                    <RefreshCw className={`h-[1.2rem] w-[1.2rem] transition-transform ${loading ? 'animate-spin' : ''}`} />
+                    {showBookmarks ? (
+                      <PinOff className="h-[1.2rem] w-[1.2rem]" />
+                    ) : (
+                      <Pin className="h-[1.2rem] w-[1.2rem]" />
+                    )}
                   </Button>
                   <ThemeToggle />
                 </div>
@@ -104,14 +127,18 @@ export default function Home() {
                     title="Failed to load stories"
                   />
                 ) : (
-                  <div role="region" aria-label={`${activeTab} stories`}>
-                    {stories.map((story, index) => (
+                  <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
+                    {filteredStories.map((story, index) => (
                       <StoryCard
                         key={story.id}
                         story={story}
-                        index={index}
+                        index={showBookmarks ? index + 1 : index}
                         isSelected={selectedStory?.id === story.id}
+                        isRead={isRead(story.id)}
+                        isBookmarked={isBookmarked(story.id)}
                         onClick={handleStoryClick}
+                        onMarkAsUnread={markAsUnread}
+                        onToggleBookmark={toggleBookmark}
                       />
                     ))}
                   </div>
@@ -123,9 +150,13 @@ export default function Home() {
           {/* Right Panel - Comments - Full Height */}
           <div className="flex-1 border-l border-border flex flex-col h-full">
             <StoryDetail
+              key={selectedStory?.id || 'no-story'}
               story={selectedStory}
               comments={comments}
               commentsLoading={commentsLoading}
+              commentsTransitioning={commentsTransitioning}
+              isBookmarked={selectedStory ? isBookmarked(selectedStory.id) : false}
+              onToggleBookmark={selectedStory ? () => toggleBookmark(selectedStory.id) : undefined}
             />
           </div>
         </div>

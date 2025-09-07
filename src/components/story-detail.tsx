@@ -2,6 +2,8 @@
 
 import React, { memo } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { Pin } from 'lucide-react';
 import { HackerNewsStory, HackerNewsComment } from '@/types/hackernews';
 import CommentCard from './comment-card';
 import CommentsSkeleton from './comments-skeleton';
@@ -10,9 +12,12 @@ interface StoryDetailProps {
   story: HackerNewsStory | null;
   comments: HackerNewsComment[];
   commentsLoading: boolean;
+  commentsTransitioning?: boolean;
+  isBookmarked?: boolean;
+  onToggleBookmark?: () => void;
 }
 
-const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, commentsLoading }) => {
+const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, commentsLoading, commentsTransitioning = false, isBookmarked = false, onToggleBookmark }) => {
   const formatTime = (timestamp: number) => {
     const now = Date.now() / 1000;
     const diff = now - timestamp;
@@ -52,9 +57,24 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
     <div className="flex flex-col h-full">
       {/* Story Header - Fixed */}
       <header className="p-4 border-b border-border flex-shrink-0" role="banner">
-        <h2 className="text-lg font-semibold mb-2 line-clamp-3">
-          {story.title}
-        </h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold mb-2 line-clamp-3 flex-1">
+            {story.title}
+          </h2>
+          {onToggleBookmark && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`shrink-0 h-8 w-8 p-0 ${
+                isBookmarked ? 'text-yellow-500 hover:text-yellow-600' : 'text-muted-foreground hover:text-foreground'
+              }`}
+              onClick={onToggleBookmark}
+              aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark story'}
+            >
+              <Pin className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
+            </Button>
+          )}
+        </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
           <span>{story.score} points</span>
           <span>•</span>
@@ -86,7 +106,7 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
       {/* Comments - Independent Scrollable */}
       <div className="flex-1 overflow-hidden">
         <ScrollArea className="h-full">
-          {commentsLoading ? (
+          {(commentsLoading || commentsTransitioning) ? (
             <CommentsSkeleton />
           ) : comments.length > 0 ? (
             <div role="region" aria-label={`Comments for ${story.title}`}>
