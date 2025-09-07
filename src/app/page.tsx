@@ -13,6 +13,7 @@ import StoryCard from '@/components/story-card';
 import StoryDetail from '@/components/story-detail';
 import LoadingSkeleton from '@/components/loading-skeleton';
 import ErrorState from '@/components/error-state';
+import ConnectionStatus from '@/components/connection-status';
 
 export default function Home() {
   const {
@@ -23,6 +24,7 @@ export default function Home() {
     commentsLoading,
     error,
     activeTab,
+    connected,
     setActiveTab,
     selectStory,
     clearSelection,
@@ -61,7 +63,15 @@ export default function Home() {
                   <h1 className="text-xl font-bold">Hacker News</h1>
                   <p className="text-sm text-muted-foreground">Modern interface for tech stories</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
+                  <ConnectionStatus
+                    status={
+                      loading ? 'connecting' :
+                      connected ? 'connected' :
+                      error ? 'error' : 'disconnected'
+                    }
+                    onRetry={error ? handleRefresh : undefined}
+                  />
                   <Button
                     variant="outline"
                     size="icon"
