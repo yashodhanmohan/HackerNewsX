@@ -1,9 +1,10 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Pin } from 'lucide-react';
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { Pin, ChevronDown, ChevronUp } from 'lucide-react';
 import { HackerNewsStory, HackerNewsComment } from '@/types/hackernews';
 import CommentCard from './comment-card';
 import CommentsSkeleton from './comments-skeleton';
@@ -18,6 +19,8 @@ interface StoryDetailProps {
 }
 
 const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, commentsLoading, commentsTransitioning = false, isBookmarked = false, onToggleBookmark }) => {
+  const [isIframeExpanded, setIsIframeExpanded] = useState(true);
+  
   const formatTime = (timestamp: number) => {
     const now = Date.now() / 1000;
     const diff = now - timestamp;
@@ -103,23 +106,131 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
         )}
       </header>
 
-      {/* Comments - Independent Scrollable */}
+      {/* Resizable Content Area */}
       <div className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full">
-          {(commentsLoading || commentsTransitioning) ? (
-            <CommentsSkeleton />
-          ) : comments.length > 0 ? (
-            <div role="region" aria-label={`Comments for ${story.title}`}>
-              {comments.map((comment) => (
-                <CommentCard key={comment.id} comment={comment} />
-              ))}
-            </div>
-          ) : (
-            <div className="p-8 text-center text-muted-foreground">
-              <p>No comments available</p>
-            </div>
-          )}
-        </ScrollArea>
+        {story.url ? (
+          <ResizablePanelGroup direction="vertical" className="h-full">
+            {/* Preview Panel */}
+            {isIframeExpanded && (
+              <>
+                <ResizablePanel defaultSize={40} minSize={20} maxSize={80}>
+                  <div className="h-full bg-accent/20">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-between p-4 h-auto rounded-none hover:bg-accent/30 text-accent-foreground border-b border-border"
+                      onClick={() => setIsIframeExpanded(!isIframeExpanded)}
+                      aria-expanded={isIframeExpanded}
+                      aria-controls="iframe-content"
+                    >
+                      <span className="text-sm font-medium flex items-center gap-2">
+                        <div className="w-2 h-2 bg-accent rounded-full"></div>
+                        Preview
+                      </span>
+                      <ChevronUp className="h-4 w-4 text-accent" />
+                    </Button>
+                    
+                    <div id="iframe-content" className="h-[calc(100%-60px)] p-4 bg-accent/20">
+                      <div className="h-full bg-muted rounded-md overflow-hidden border border-accent/30">
+                        <iframe
+                          src={story.url}
+                          className="w-full h-full border-0"
+                          title={`Preview of ${story.title}`}
+                          sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                          loading="lazy"
+                          onError={(e) => {
+                            const target = e.target as HTMLIFrameElement;
+                            target.style.display = 'none';
+                            const errorDiv = target.nextElementSibling as HTMLDivElement;
+                            if (errorDiv) {
+                              errorDiv.style.display = 'block';
+                            }
+                          }}
+                        />
+                        <div 
+                          className="h-full items-center justify-center text-center text-muted-foreground bg-muted"
+                          style={{ display: 'none' }}
+                        >
+                          <div>
+                            <p className="text-sm mb-2">Unable to load preview</p>
+                            <a
+                              href={story.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-orange-600 hover:underline text-sm"
+                            >
+                              Open link directly →
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </ResizablePanel>
+                <ResizableHandle withHandle />
+              </>
+            )}
+
+            {/* Comments Panel */}
+            <ResizablePanel defaultSize={isIframeExpanded ? 60 : 100}>
+              <div className="h-full flex flex-col">
+                {/* Collapsed Preview Button */}
+                {!isIframeExpanded && (
+                  <div className="bg-accent/20 border-b border-border flex-shrink-0">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-between p-4 h-auto rounded-none hover:bg-accent/30 text-accent-foreground"
+                      onClick={() => setIsIframeExpanded(!isIframeExpanded)}
+                      aria-expanded={isIframeExpanded}
+                      aria-controls="iframe-content"
+                    >
+                      <span className="text-sm font-medium flex items-center gap-2">
+                        <div className="w-2 h-2 bg-accent rounded-full"></div>
+                        Preview
+                      </span>
+                      <ChevronDown className="h-4 w-4 text-accent" />
+                    </Button>
+                  </div>
+                )}
+
+                {/* Comments Content */}
+                <div className="flex-1 overflow-hidden">
+                  <ScrollArea className="h-full">
+                    {(commentsLoading || commentsTransitioning) ? (
+                      <CommentsSkeleton />
+                    ) : comments.length > 0 ? (
+                      <div role="region" aria-label={`Comments for ${story.title}`}>
+                        {comments.map((comment) => (
+                          <CommentCard key={comment.id} comment={comment} />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-8 text-center text-muted-foreground">
+                        <p>No comments available</p>
+                      </div>
+                    )}
+                  </ScrollArea>
+                </div>
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        ) : (
+          /* No URL - Just Comments */
+          <ScrollArea className="h-full">
+            {(commentsLoading || commentsTransitioning) ? (
+              <CommentsSkeleton />
+            ) : comments.length > 0 ? (
+              <div role="region" aria-label={`Comments for ${story.title}`}>
+                {comments.map((comment) => (
+                  <CommentCard key={comment.id} comment={comment} />
+                ))}
+              </div>
+            ) : (
+              <div className="p-8 text-center text-muted-foreground">
+                <p>No comments available</p>
+              </div>
+            )}
+          </ScrollArea>
+        )}
       </div>
     </div>
   );
