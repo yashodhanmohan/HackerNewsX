@@ -159,6 +159,15 @@ export async function GET(request: NextRequest) {
     const statusCode = isTimeout ? 504 : 500;
     const errorMessage = isTimeout ? 'Request timeout' : 'Failed to fetch comments';
 
+    const headers: Record<string, string> = {
+      'Cache-Control': 'no-cache',
+      'X-Processing-Time': `${processingTime}ms`,
+    };
+
+    if (isTimeout) {
+      headers['Retry-After'] = '30';
+    }
+
     return NextResponse.json(
       {
         error: errorMessage,
@@ -166,11 +175,7 @@ export async function GET(request: NextRequest) {
       },
       {
         status: statusCode,
-        headers: {
-          'Cache-Control': 'no-cache',
-          'X-Processing-Time': `${processingTime}ms`,
-          'Retry-After': isTimeout ? '30' : undefined,
-        },
+        headers,
       }
     );
   }

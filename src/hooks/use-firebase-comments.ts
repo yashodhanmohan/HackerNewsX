@@ -21,7 +21,7 @@ export function useFirebaseComments(
   storyId: number,
   options: UseFirebaseCommentsOptions = {}
 ): UseFirebaseCommentsReturn {
-  const { limit = 20, enabled = true } = options;
+  const { enabled = true } = options;
 
   const [comments, setComments] = useState<HackerNewsComment[]>([]);
   const [loading, setLoading] = useState(false);

@@ -30,7 +30,7 @@ export function useFirebaseStories(
   const [connected, setConnected] = useState(false);
 
   // Track active subscriptions
-  const subscriptionsRef = useRef<Map<number, any>>(new Map());
+  const subscriptionsRef = useRef<Map<number, () => void>>(new Map());
   const storyIdsRef = useRef<number[]>([]);
 
   const cleanupSubscriptions = useCallback(() => {

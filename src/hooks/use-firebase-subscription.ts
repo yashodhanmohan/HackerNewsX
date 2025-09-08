@@ -31,7 +31,7 @@ export function useFirebaseSubscription<T>(
 
   const pathRef = useRef(path);
   const optionsRef = useRef(options);
-  const subscriptionRef = useRef<any>(null);
+  const subscriptionRef = useRef<(() => void) | null>(null);
   const isMountedRef = useRef(true);
 
   // Update refs when dependencies change
@@ -172,7 +172,7 @@ export function useFirebaseSubscriptions<T>(
   const [error, setError] = useState<Error | null>(null);
   const [connected, setConnected] = useState(false);
 
-  const subscriptionsRef = useRef<Map<string, any>>(new Map());
+  const subscriptionsRef = useRef<Map<string, () => void>>(new Map());
   const isMountedRef = useRef(true);
 
   const handleItemUpdate = useCallback((path: string, itemData: T) => {

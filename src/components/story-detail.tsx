@@ -5,7 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { Pin, ChevronDown, ChevronUp } from 'lucide-react';
-import { HackerNewsStory, HackerNewsComment } from '@/types/hackernews';
+import { HackerNewsStory } from '@/types/hackernews';
 import CommentsList from './comments-list';
 import CommentsSkeleton from './comments-skeleton';
 import { useStreamingComments } from '@/hooks/use-streaming-comments';

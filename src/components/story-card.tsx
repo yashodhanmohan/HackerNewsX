@@ -77,7 +77,6 @@ const StoryCard: React.FC<StoryCardProps> = memo(({ story, index, isSelected, is
       tabIndex={0}
       role="button"
       aria-label={`Story: ${story.title}. ${story.score} points by ${story.by}. ${story.descendants || 0} comments. ${isRead ? 'Read' : 'Unread'}.${isRead ? ' Right-click to mark as unread.' : ''}`}
-      aria-selected={isSelected}
     >
       <div className="flex items-start gap-3">
         <Badge variant="secondary" className="shrink-0 mt-1 text-xs">

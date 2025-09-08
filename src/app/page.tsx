@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Pin, PinOff } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemeSwitcher } from '@/components/theme-switcher';
-import { StoryType } from '@/types/hackernews';
+import { StoryType, HackerNewsStory } from '@/types/hackernews';
 import { ErrorBoundary } from '@/components/error-boundary';
 import useHackerNews from '@/hooks/use-hackernews';
 import useBookmarks from '@/hooks/use-bookmarks';
@@ -59,7 +59,7 @@ export default function Home() {
     setShowBookmarks(false); // Reset to normal view when changing tabs
   }, [setActiveTab, clearSelection]);
 
-  const handleStoryClick = useCallback((story: any) => {
+  const handleStoryClick = useCallback((story: HackerNewsStory) => {
     selectStory(story);
   }, [selectStory]);
 

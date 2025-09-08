@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const HN_API_BASE = 'https://hacker-news.firebaseio.com/v0';
-const CACHE_DURATION = 300; // 5 minutes
 const REQUEST_TIMEOUT = 5000; // 5 seconds
 const MAX_RETRIES = 3;
 
@@ -128,6 +127,15 @@ export async function GET(request: NextRequest) {
     const statusCode = isTimeout ? 504 : 500;
     const errorMessage = isTimeout ? 'Request timeout' : 'Failed to fetch stories';
 
+    const headers: Record<string, string> = {
+      'Cache-Control': 'no-cache',
+      'X-Processing-Time': `${processingTime}ms`,
+    };
+
+    if (isTimeout) {
+      headers['Retry-After'] = '30';
+    }
+
     return NextResponse.json(
       {
         error: errorMessage,
@@ -135,11 +143,7 @@ export async function GET(request: NextRequest) {
       },
       {
         status: statusCode,
-        headers: {
-          'Cache-Control': 'no-cache',
-          'X-Processing-Time': `${processingTime}ms`,
-          'Retry-After': isTimeout ? '30' : undefined,
-        },
+        headers,
       }
     );
   }

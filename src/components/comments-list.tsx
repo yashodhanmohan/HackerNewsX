@@ -21,7 +21,7 @@ const CommentsList: React.FC<CommentsListProps> = memo(({ comments, loadingLevel
 
   return (
     <div className={`space-y-0 bg-muted/20 rounded-lg p-2 ${className}`} role="region" aria-label="Comments">
-      {comments.map((comment, index) => (
+      {comments.map((comment, _) => (
         <NestedComment
           key={comment.id}
           comment={comment}
