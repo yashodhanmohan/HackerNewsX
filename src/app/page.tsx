@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback, useState } from 'react';
+import { useMemo, useCallback, useState, useEffect } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Pin, PinOff, TrendingUp, Clock, Trophy, HelpCircle, Eye } from 'lucide-react';
@@ -18,9 +18,15 @@ import ErrorState from '@/components/error-state';
 import ConnectionStatus from '@/components/connection-status';
 import InfiniteScroll from '@/components/infinite-scroll';
 import LoadMoreButton from '@/components/load-more-button';
+import { analytics } from '@/lib/analytics';
 
 export default function Home() {
   const [showBookmarks, setShowBookmarks] = useState(false);
+
+  // Track app initialization
+  useEffect(() => {
+    analytics.trackAppLoad();
+  }, []);
 
   const {
     stories,
@@ -39,6 +45,11 @@ export default function Home() {
     loadMoreStories,
     refetchStories,
   } = useHackerNews();
+
+  const handleLoadMoreStories = useCallback(() => {
+    analytics.trackLoadMore(activeTab, stories.length);
+    loadMoreStories();
+  }, [loadMoreStories, activeTab, stories.length]);
 
   const {
     toggleBookmark,
@@ -61,19 +72,25 @@ export default function Home() {
   }, [stories, showBookmarks, isBookmarked]);
 
   const handleTabChange = useCallback((type: StoryType) => {
+    analytics.trackTabChange(type, activeTab);
     setActiveTab(type);
     clearSelection();
     setShowBookmarks(false); // Reset to normal view when changing tabs
-  }, [setActiveTab, clearSelection]);
+  }, [setActiveTab, clearSelection, activeTab]);
 
   const handleStoryClick = useCallback((story: HackerNewsStory) => {
+    analytics.trackStorySelect(story.id, story.title, !!story.url);
     selectStory(story);
   }, [selectStory]);
 
   const handleToggleBookmarks = useCallback(() => {
-    setShowBookmarks(prev => !prev);
+    const newShowBookmarks = !showBookmarks;
+    if (newShowBookmarks) {
+      analytics.trackBookmarksView();
+    }
+    setShowBookmarks(newShowBookmarks);
     clearSelection();
-  }, [clearSelection]);
+  }, [clearSelection, showBookmarks]);
 
   return (
     <ErrorBoundary>
@@ -137,7 +154,7 @@ export default function Home() {
                   <InfiniteScroll
                     hasMore={hasMoreStories && !showBookmarks}
                     loading={loadingMore}
-                    onLoadMore={loadMoreStories}
+                    onLoadMore={handleLoadMoreStories}
                     threshold={200}
                     className="h-full"
                   >
@@ -162,7 +179,7 @@ export default function Home() {
                         <LoadMoreButton
                           hasMore={hasMoreStories}
                           loading={loadingMore}
-                          onLoadMore={loadMoreStories}
+                          onLoadMore={handleLoadMoreStories}
                           showDebugInfo={true}
                         />
                       )}
