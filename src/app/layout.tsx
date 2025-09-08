@@ -1,30 +1,32 @@
-import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { ErrorBoundary } from "@/components/error-boundary";
-import { ToastProvider } from "@/components/toast";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
+import { ErrorBoundary } from '@/components/error-boundary';
+import { ToastProvider } from '@/components/toast';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Hacker News X - Modern Tech Stories",
-    template: "%s | Hacker News X"
+    default: 'Hacker News X - Modern Tech Stories',
+    template: '%s | Hacker News X',
   },
-  description: "A modern, accessible interface for Hacker News. Stay updated with the latest technology stories, discussions, and trends from the tech community.",
-  keywords: ["Hacker News", "technology", "tech news", "programming", "startup", "tech community"],
-  authors: [{ name: "Hacker News X Team" }],
-  creator: "Hacker News X",
-  publisher: "Hacker News X",
+  description:
+    'A modern, accessible interface for Hacker News. Stay updated with the latest technology stories, discussions, and trends from the tech community.',
+  keywords: ['Hacker News', 'technology', 'tech news', 'programming', 'startup', 'tech community'],
+  authors: [{ name: 'Hacker News X Team' }],
+  creator: 'Hacker News X',
+  publisher: 'Hacker News X',
   formatDetection: {
     email: false,
     address: false,
@@ -98,15 +100,11 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Hacker News X" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-        suppressHydrationWarning
-      >
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
+        <Analytics />
         <ErrorBoundary>
           <ToastProvider>
-            <TooltipProvider>
-              {children}
-            </TooltipProvider>
+            <TooltipProvider>{children}</TooltipProvider>
           </ToastProvider>
         </ErrorBoundary>
       </body>

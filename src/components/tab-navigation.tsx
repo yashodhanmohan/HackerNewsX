@@ -2,8 +2,8 @@
 
 import React, { memo, useCallback } from 'react';
 import { StoryType } from '@/types/hackernews';
-import { LucideIcon, TrendingUp, Clock, Trophy, HelpCircle, Eye } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { LucideIcon } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Tab {
   id: StoryType;
