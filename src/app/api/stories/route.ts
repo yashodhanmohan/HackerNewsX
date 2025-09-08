@@ -43,6 +43,33 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') || 'top';
+    const offset = parseInt(searchParams.get('offset') || '0');
+    const limit = parseInt(searchParams.get('limit') || '30');
+
+    // Validate parameters
+    if (offset < 0) {
+      return NextResponse.json(
+        { error: 'Offset must be non-negative' },
+        {
+          status: 400,
+          headers: {
+            'Cache-Control': 'no-cache',
+          },
+        }
+      );
+    }
+
+    if (limit < 1 || limit > 100) {
+      return NextResponse.json(
+        { error: 'Limit must be between 1 and 100' },
+        {
+          status: 400,
+          headers: {
+            'Cache-Control': 'no-cache',
+          },
+        }
+      );
+    }
 
     // Validate story type
     const validTypes = ['top', 'new', 'best', 'ask', 'show', 'job'];
@@ -57,7 +84,7 @@ export async function GET(request: NextRequest) {
         }
       );
     }
-    
+
     // Fetch story IDs based on type
     const storiesEndpoint = `${HN_API_BASE}/${type}stories.json`;
     const response = await fetchWithRetry(storiesEndpoint, {
@@ -72,12 +99,27 @@ export async function GET(request: NextRequest) {
       throw new Error(`No ${type} stories available`);
     }
 
-    // Fetch details for the first 30 stories with concurrency control
+    // Apply offset and limit to story IDs
+    const paginatedStoryIds = storyIds.slice(offset, offset + limit);
+
+    if (paginatedStoryIds.length === 0) {
+      return NextResponse.json([], {
+        headers: {
+          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+          'X-Processing-Time': `${Date.now() - startTime}ms`,
+          'X-Stories-Count': '0',
+          'X-Total-Available': storyIds.length.toString(),
+          'X-Has-More': 'false',
+        },
+      });
+    }
+
+    // Fetch details for the requested stories with concurrency control
     const concurrencyLimit = 10;
     const validStories = [];
 
-    for (let i = 0; i < storyIds.length && validStories.length < 30; i += concurrencyLimit) {
-      const batch = storyIds.slice(i, i + concurrencyLimit);
+    for (let i = 0; i < paginatedStoryIds.length; i += concurrencyLimit) {
+      const batch = paginatedStoryIds.slice(i, i + concurrencyLimit);
 
       const batchResults = await Promise.allSettled(
         batch.map(async (id) => {
@@ -111,12 +153,17 @@ export async function GET(request: NextRequest) {
     }
 
     const processingTime = Date.now() - startTime;
+    const hasMore = (offset + limit) < storyIds.length;
 
     return NextResponse.json(validStories, {
       headers: {
         'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
         'X-Processing-Time': `${processingTime}ms`,
         'X-Stories-Count': validStories.length.toString(),
+        'X-Total-Available': storyIds.length.toString(),
+        'X-Has-More': hasMore.toString(),
+        'X-Offset': offset.toString(),
+        'X-Limit': limit.toString(),
       },
     });
   } catch (error) {

@@ -16,6 +16,8 @@ import StoryDetail from '@/components/story-detail';
 import LoadingSkeleton from '@/components/loading-skeleton';
 import ErrorState from '@/components/error-state';
 import ConnectionStatus from '@/components/connection-status';
+import InfiniteScroll from '@/components/infinite-scroll';
+import LoadMoreButton from '@/components/load-more-button';
 
 export default function Home() {
   const [showBookmarks, setShowBookmarks] = useState(false);
@@ -24,14 +26,17 @@ export default function Home() {
     stories,
     selectedStory,
     loading,
+    loadingMore,
     error,
     activeTab,
     connected,
+    hasMoreStories,
     isRead,
     markAsUnread,
     setActiveTab,
     selectStory,
     clearSelection,
+    loadMoreStories,
     refetchStories,
   } = useHackerNews();
 
@@ -120,33 +125,51 @@ export default function Home() {
 
             {/* Stories List - Independent Scrollable */}
             <div className="flex-1 overflow-hidden">
-              <ScrollArea className="h-full">
-                {loading ? (
-                  <LoadingSkeleton />
-                ) : error ? (
-                  <ErrorState
-                    error={error}
-                    onRetry={refetchStories}
-                    title="Failed to load stories"
-                  />
-                ) : (
-                  <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
-                    {filteredStories.map((story, index) => (
-                      <StoryCard
-                        key={story.id}
-                        story={story}
-                        index={showBookmarks ? index + 1 : index}
-                        isSelected={selectedStory?.id === story.id}
-                        isRead={isRead(story.id)}
-                        isBookmarked={isBookmarked(story.id)}
-                        onClick={handleStoryClick}
-                        onMarkAsUnread={markAsUnread}
-                        onToggleBookmark={toggleBookmark}
-                      />
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
+              {loading ? (
+                <LoadingSkeleton />
+              ) : error ? (
+                <ErrorState
+                  error={error}
+                  onRetry={refetchStories}
+                  title="Failed to load stories"
+                />
+              ) : (
+                  <InfiniteScroll
+                    hasMore={hasMoreStories && !showBookmarks}
+                    loading={loadingMore}
+                    onLoadMore={loadMoreStories}
+                    threshold={200}
+                    className="h-full"
+                  >
+                  <ScrollArea className="h-full">
+                    <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
+                      {filteredStories.map((story, index) => (
+                        <StoryCard
+                          key={story.id}
+                          story={story}
+                          index={showBookmarks ? index + 1 : index}
+                          isSelected={selectedStory?.id === story.id}
+                          isRead={isRead(story.id)}
+                          isBookmarked={isBookmarked(story.id)}
+                          onClick={handleStoryClick}
+                          onMarkAsUnread={markAsUnread}
+                          onToggleBookmark={toggleBookmark}
+                        />
+                      ))}
+
+                      {/* Load More Button as fallback */}
+                      {!showBookmarks && (
+                        <LoadMoreButton
+                          hasMore={hasMoreStories}
+                          loading={loadingMore}
+                          onLoadMore={loadMoreStories}
+                          showDebugInfo={true}
+                        />
+                      )}
+                    </div>
+                  </ScrollArea>
+                </InfiniteScroll>
+              )}
             </div>
           </div>
 

@@ -3,7 +3,7 @@
 import { HackerNewsComment, HackerNewsStory, StoryType } from '@/types/hackernews';
 import { useCallback, useState } from 'react';
 import { useFirebaseComments } from './use-firebase-comments';
-import { useFirebaseStories } from './use-firebase-stories';
+import { usePaginatedStories } from './use-paginated-stories';
 import { useReadStories } from './use-read-stories';
 
 interface UseHackerNewsReturn {
@@ -11,18 +11,21 @@ interface UseHackerNewsReturn {
   selectedStory: HackerNewsStory | null;
   comments: HackerNewsComment[];
   loading: boolean;
+  loadingMore: boolean;
   commentsLoading: boolean;
   commentsTransitioning: boolean;
   error: string | null;
   activeTab: StoryType;
   connected: boolean;
+  hasMoreStories: boolean;
   isRead: (storyId: number) => boolean;
   markAsRead: (storyId: number) => void;
   markAsUnread: (storyId: number) => void;
   setActiveTab: (tab: StoryType) => void;
   selectStory: (story: HackerNewsStory) => void;
   clearSelection: () => void;
-  refetchStories: () => void;
+  loadMoreStories: () => Promise<void>;
+  refetchStories: () => Promise<void>;
   refetchComments: () => void;
 }
 
@@ -33,15 +36,18 @@ export function useHackerNews(): UseHackerNewsReturn {
   // Read stories state management
   const { isRead, markAsRead, markAsUnread } = useReadStories();
 
-  // Firebase subscriptions for stories
+  // Paginated stories using REST API
   const {
     stories,
     loading,
+    loadingMore,
     error: storiesError,
-    connected: storiesConnected,
+    pagination,
+    loadMore: loadMoreStoriesData,
     refetch: refetchStoriesData,
-  } = useFirebaseStories(activeTab, {
-    limit: 30,
+  } = usePaginatedStories(activeTab, {
+    initialLimit: 30,
+    batchSize: 30,
     enabled: true,
   });
 
@@ -58,7 +64,8 @@ export function useHackerNews(): UseHackerNewsReturn {
     enabled: !!selectedStory,
   });
 
-  // Combine connection status
+  // Combine connection status (stories use REST API, so always "connected")
+  const storiesConnected = true;
   const connected = storiesConnected && (!selectedStory || commentsConnected);
 
   // Combine errors
@@ -80,8 +87,12 @@ export function useHackerNews(): UseHackerNewsReturn {
     setActiveTab(type);
   }, [activeTab]);
 
-  const refetchStories = useCallback(() => {
-    refetchStoriesData();
+  const loadMoreStories = useCallback(async () => {
+    await loadMoreStoriesData();
+  }, [loadMoreStoriesData]);
+
+  const refetchStories = useCallback(async () => {
+    await refetchStoriesData();
   }, [refetchStoriesData]);
 
   const refetchComments = useCallback(() => {
@@ -95,17 +106,20 @@ export function useHackerNews(): UseHackerNewsReturn {
     selectedStory,
     comments,
     loading,
+    loadingMore,
     commentsLoading,
     commentsTransitioning,
     error,
     activeTab,
     connected,
+    hasMoreStories: pagination.hasMore,
     isRead,
     markAsRead,
     markAsUnread,
     setActiveTab: handleTabChange,
     selectStory,
     clearSelection,
+    loadMoreStories,
     refetchStories,
     refetchComments,
   };
