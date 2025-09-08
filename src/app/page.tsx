@@ -3,7 +3,7 @@
 import { useMemo, useCallback, useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Pin, PinOff } from 'lucide-react';
+import { Pin, PinOff, TrendingUp, Clock, Trophy, HelpCircle, Eye } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { StoryType, HackerNewsStory } from '@/types/hackernews';
@@ -41,9 +41,11 @@ export default function Home() {
   } = useBookmarks();
 
   const tabs = useMemo(() => [
-    { id: 'top' as StoryType, label: 'Top' },
-    { id: 'new' as StoryType, label: 'New' },
-    { id: 'best' as StoryType, label: 'Best' },
+    { id: 'top' as StoryType, label: 'Top', icon: TrendingUp },
+    { id: 'new' as StoryType, label: 'New', icon: Clock },
+    { id: 'best' as StoryType, label: 'Best', icon: Trophy },
+    { id: 'ask' as StoryType, label: 'Ask', icon: HelpCircle },
+    { id: 'show' as StoryType, label: 'Show', icon: Eye },
   ], []);
 
   const filteredStories = useMemo(() => {

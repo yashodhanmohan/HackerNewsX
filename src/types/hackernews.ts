@@ -25,4 +25,4 @@ export interface HackerNewsComment {
   depth?: number;
 }
 
-export type StoryType = 'top' | 'new' | 'best';
+export type StoryType = 'top' | 'new' | 'best' | 'ask' | 'show';
