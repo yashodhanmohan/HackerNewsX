@@ -107,11 +107,13 @@ export default function Home() {
                 </div>
               </div>
 
-              <TabNavigation
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                tabs={tabs}
-              />
+              {!showBookmarks && (
+                <TabNavigation
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  tabs={tabs}
+                />
+              )}
             </header>
 
             {/* Stories List - Independent Scrollable */}
