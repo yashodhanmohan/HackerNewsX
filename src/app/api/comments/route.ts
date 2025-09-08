@@ -1,9 +1,12 @@
+import { HackerNewsComment } from '@/types/hackernews';
 import { NextRequest, NextResponse } from 'next/server';
 
 const HN_API_BASE = 'https://hacker-news.firebaseio.com/v0';
 const CACHE_DURATION = 60; // 1 minute for comments
 const REQUEST_TIMEOUT = 3000; // 3 seconds for comments
 const MAX_RETRIES = 3;
+const MAX_COMMENT_DEPTH = 6; // Limit nesting depth for performance
+const MAX_COMMENTS_PER_LEVEL = 50; // Limit comments per level
 
 async function fetchWithRetry(url: string, options: RequestInit = {}, retries = MAX_RETRIES): Promise<Response> {
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -36,6 +39,75 @@ async function fetchWithRetry(url: string, options: RequestInit = {}, retries = 
   }
 
   throw new Error('Max retries exceeded');
+}
+
+async function fetchComment(commentId: number): Promise<HackerNewsComment | null> {
+  try {
+    const commentResponse = await fetchWithRetry(`${HN_API_BASE}/item/${commentId}.json`, {
+      headers: {
+        'User-Agent': 'Hacker-News-X/1.0',
+      },
+    });
+
+    const comment = await commentResponse.json();
+
+    // Only return valid comments (not deleted, dead, or other types)
+    if (comment && comment.type === 'comment' && !comment.deleted && !comment.dead && comment.text) {
+      return comment;
+    }
+    return null;
+  } catch (error) {
+    console.warn(`Failed to fetch comment ${commentId}:`, error);
+    return null;
+  }
+}
+
+async function fetchCommentsRecursively(
+  commentIds: number[], 
+  depth: number = 0, 
+  maxDepth: number = MAX_COMMENT_DEPTH
+): Promise<HackerNewsComment[]> {
+  if (depth >= maxDepth || !commentIds || commentIds.length === 0) {
+    return [];
+  }
+
+  const concurrencyLimit = 5;
+  const limitedIds = commentIds.slice(0, MAX_COMMENTS_PER_LEVEL);
+  const comments: HackerNewsComment[] = [];
+
+  for (let i = 0; i < limitedIds.length; i += concurrencyLimit) {
+    const batch = limitedIds.slice(i, i + concurrencyLimit);
+
+    const batchResults = await Promise.allSettled(
+      batch.map(async (commentId: number) => {
+        const comment = await fetchComment(commentId);
+        if (!comment) return null;
+
+        // Add depth information
+        comment.depth = depth;
+
+        // Recursively fetch children if they exist
+        if (comment.kids && comment.kids.length > 0 && depth < maxDepth - 1) {
+          const children = await fetchCommentsRecursively(comment.kids, depth + 1, maxDepth);
+          comment.children = children;
+        } else {
+          comment.children = [];
+        }
+
+        return comment;
+      })
+    );
+
+    // Process batch results
+    for (const result of batchResults) {
+      if (result.status === 'fulfilled' && result.value) {
+        comments.push(result.value);
+      }
+    }
+  }
+
+  // Sort comments by time (oldest first)
+  return comments.sort((a, b) => a.time - b.time);
 }
 
 export async function GET(request: NextRequest) {
@@ -76,44 +148,9 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Fetch comments with concurrency control (limit to first 20 for performance)
-    const concurrencyLimit = 5;
+    // Fetch comments recursively (limit to first 20 top-level for performance)
     const commentIds = story.kids.slice(0, 20);
-    const validComments = [];
-
-    for (let i = 0; i < commentIds.length; i += concurrencyLimit) {
-      const batch = commentIds.slice(i, i + concurrencyLimit);
-
-      const batchResults = await Promise.allSettled(
-        batch.map(async (commentId: number) => {
-          try {
-            const commentResponse = await fetchWithRetry(`${HN_API_BASE}/item/${commentId}.json`, {
-              headers: {
-                'User-Agent': 'Hacker-News-X/1.0',
-              },
-            });
-
-            const comment = await commentResponse.json();
-
-            // Only return valid comments (not deleted, dead, or other types)
-            if (comment && comment.type === 'comment' && !comment.deleted && !comment.dead && comment.text) {
-              return comment;
-            }
-            return null;
-          } catch (error) {
-            console.warn(`Failed to fetch comment ${commentId}:`, error);
-            return null;
-          }
-        })
-      );
-
-      // Process batch results
-      for (const result of batchResults) {
-        if (result.status === 'fulfilled' && result.value) {
-          validComments.push(result.value);
-        }
-      }
-    }
+    const validComments = await fetchCommentsRecursively(commentIds);
 
     const processingTime = Date.now() - startTime;
 

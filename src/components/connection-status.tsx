@@ -21,41 +21,41 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = memo(({
         return {
           icon: Loader2,
           text: 'Connecting...',
-          color: 'text-yellow-600',
-          bgColor: 'bg-yellow-50',
-          borderColor: 'border-yellow-200',
+          color: 'text-primary',
+          bgColor: 'bg-primary/10',
+          borderColor: 'border-primary/20',
         };
       case 'connected':
         return {
           icon: Wifi,
           text: 'Live',
-          color: 'text-green-600',
-          bgColor: 'bg-green-50',
-          borderColor: 'border-green-200',
+          color: 'text-primary',
+          bgColor: 'bg-primary/10',
+          borderColor: 'border-primary/20',
         };
       case 'disconnected':
         return {
           icon: WifiOff,
           text: 'Offline',
-          color: 'text-gray-600',
-          bgColor: 'bg-gray-50',
-          borderColor: 'border-gray-200',
+          color: 'text-muted-foreground',
+          bgColor: 'bg-muted/50',
+          borderColor: 'border-muted',
         };
       case 'error':
         return {
           icon: WifiOff,
           text: 'Connection Error',
-          color: 'text-red-600',
-          bgColor: 'bg-red-50',
-          borderColor: 'border-red-200',
+          color: 'text-destructive',
+          bgColor: 'bg-destructive/10',
+          borderColor: 'border-destructive/20',
         };
       default:
         return {
           icon: WifiOff,
           text: 'Unknown',
-          color: 'text-gray-600',
-          bgColor: 'bg-gray-50',
-          borderColor: 'border-gray-200',
+          color: 'text-muted-foreground',
+          bgColor: 'bg-muted/50',
+          borderColor: 'border-muted',
         };
     }
   };

@@ -6,20 +6,31 @@ import { Button } from '@/components/ui/button';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { Pin, ChevronDown, ChevronUp } from 'lucide-react';
 import { HackerNewsStory, HackerNewsComment } from '@/types/hackernews';
-import CommentCard from './comment-card';
+import CommentsList from './comments-list';
 import CommentsSkeleton from './comments-skeleton';
+import { useStreamingComments } from '@/hooks/use-streaming-comments';
 
 interface StoryDetailProps {
   story: HackerNewsStory | null;
-  comments: HackerNewsComment[];
-  commentsLoading: boolean;
-  commentsTransitioning?: boolean;
   isBookmarked?: boolean;
   onToggleBookmark?: () => void;
 }
 
-const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, commentsLoading, commentsTransitioning = false, isBookmarked = false, onToggleBookmark }) => {
+const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, isBookmarked = false, onToggleBookmark }) => {
   const [isIframeExpanded, setIsIframeExpanded] = useState(true);
+  
+  // Use streaming comments hook
+  const { 
+    comments, 
+    loading: commentsLoading, 
+    isTransitioning: commentsTransitioning,
+    loadingLevels 
+  } = useStreamingComments(story?.id || 0, { 
+    enabled: !!story?.id 
+  });
+
+  // Show loading when initially loading or when no comments are loaded yet but we're fetching level 0
+  const showCommentsLoading = commentsLoading || commentsTransitioning || (comments.length === 0 && loadingLevels.has(0));
   
   const formatTime = (timestamp: number) => {
     const now = Date.now() / 1000;
@@ -69,7 +80,7 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
               variant="ghost"
               size="sm"
               className={`shrink-0 h-8 w-8 p-0 ${
-                isBookmarked ? 'text-yellow-500 hover:text-yellow-600' : 'text-muted-foreground hover:text-foreground'
+                isBookmarked ? 'text-primary hover:text-primary/80' : 'text-muted-foreground hover:text-foreground'
               }`}
               onClick={onToggleBookmark}
               aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark story'}
@@ -98,7 +109,7 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
             href={story.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-orange-600 hover:underline text-sm mt-2 block"
+            className="text-primary hover:underline text-sm mt-2 block"
             aria-label={`Visit ${getDomain(story.url)}`}
           >
             {getDomain(story.url)}
@@ -156,7 +167,7 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
                               href={story.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-orange-600 hover:underline text-sm"
+                              className="text-primary hover:underline text-sm"
                             >
                               Open link directly →
                             </a>
@@ -195,18 +206,10 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
                 {/* Comments Content */}
                 <div className="flex-1 overflow-hidden">
                   <ScrollArea className="h-full">
-                    {(commentsLoading || commentsTransitioning) ? (
+                    {showCommentsLoading ? (
                       <CommentsSkeleton />
-                    ) : comments.length > 0 ? (
-                      <div role="region" aria-label={`Comments for ${story.title}`}>
-                        {comments.map((comment) => (
-                          <CommentCard key={comment.id} comment={comment} />
-                        ))}
-                      </div>
                     ) : (
-                      <div className="p-8 text-center text-muted-foreground">
-                        <p>No comments available</p>
-                      </div>
+                      <CommentsList comments={comments} loadingLevels={loadingLevels} />
                     )}
                   </ScrollArea>
                 </div>
@@ -216,18 +219,10 @@ const StoryDetail: React.FC<StoryDetailProps> = memo(({ story, comments, comment
         ) : (
           /* No URL - Just Comments */
           <ScrollArea className="h-full">
-            {(commentsLoading || commentsTransitioning) ? (
+            {showCommentsLoading ? (
               <CommentsSkeleton />
-            ) : comments.length > 0 ? (
-              <div role="region" aria-label={`Comments for ${story.title}`}>
-                {comments.map((comment) => (
-                  <CommentCard key={comment.id} comment={comment} />
-                ))}
-              </div>
             ) : (
-              <div className="p-8 text-center text-muted-foreground">
-                <p>No comments available</p>
-              </div>
+              <CommentsList comments={comments} loadingLevels={loadingLevels} />
             )}
           </ScrollArea>
         )}

@@ -5,6 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Pin, PinOff } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { ThemeSwitcher } from '@/components/theme-switcher';
 import { StoryType } from '@/types/hackernews';
 import { ErrorBoundary } from '@/components/error-boundary';
 import useHackerNews from '@/hooks/use-hackernews';
@@ -22,10 +23,7 @@ export default function Home() {
   const {
     stories,
     selectedStory,
-    comments,
     loading,
-    commentsLoading,
-    commentsTransitioning,
     error,
     activeTab,
     connected,
@@ -81,7 +79,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-xl font-bold">Hacker News</h1>
-                  <p className="text-sm text-muted-foreground">Modern interface for tech stories</p>
+                  <p className="text-sm text-muted-foreground">A read-only version of Hacker News with a slightly modern UI.</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <ConnectionStatus
@@ -104,6 +102,7 @@ export default function Home() {
                       <Pin className="h-[1.2rem] w-[1.2rem]" />
                     )}
                   </Button>
+                  <ThemeSwitcher />
                   <ThemeToggle />
                 </div>
               </div>
@@ -152,9 +151,6 @@ export default function Home() {
             <StoryDetail
               key={selectedStory?.id || 'no-story'}
               story={selectedStory}
-              comments={comments}
-              commentsLoading={commentsLoading}
-              commentsTransitioning={commentsTransitioning}
               isBookmarked={selectedStory ? isBookmarked(selectedStory.id) : false}
               onToggleBookmark={selectedStory ? () => toggleBookmark(selectedStory.id) : undefined}
             />

@@ -69,7 +69,7 @@ const StoryCard: React.FC<StoryCardProps> = memo(({ story, index, isSelected, is
     <article
       className={`relative p-4 border-b border-border hover:bg-muted/50 cursor-pointer transition-colors duration-150 ${
         isSelected ? 'bg-muted' :
-        isRead ? 'bg-gray-50 dark:bg-gray-900/50' : 'bg-background'
+        isRead ? 'bg-muted/30' : 'bg-background'
       }`}
       onClick={handleClick}
       onContextMenu={handleRightClick}
@@ -96,16 +96,16 @@ const StoryCard: React.FC<StoryCardProps> = memo(({ story, index, isSelected, is
                 variant="ghost"
                 size="sm"
                 className={`h-6 w-6 p-0 ${
-                  isBookmarked ? 'text-yellow-500 hover:text-yellow-600' : 'text-muted-foreground hover:text-foreground'
+                  isBookmarked ? 'text-primary hover:text-primary/80' : 'text-muted-foreground hover:text-foreground'
                 }`}
                 onClick={handleBookmarkClick}
                 aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark story'}
               >
                 <Pin className={`h-3 w-3 ${isBookmarked ? 'fill-current' : ''}`} />
               </Button>
-              {/* Blue dot for unread stories */}
+              {/* Unread indicator */}
               {!isRead && (
-                <div className="w-2.5 h-2.5 bg-blue-500 rounded-full shadow-sm animate-pulse ml-1" />
+                <div className="w-2.5 h-2.5 bg-primary rounded-full shadow-sm animate-pulse ml-1" />
               )}
             </div>
           </div>
@@ -124,7 +124,7 @@ const StoryCard: React.FC<StoryCardProps> = memo(({ story, index, isSelected, is
             {story.url && (
               <>
                 <span>•</span>
-                <span className="text-orange-600 truncate max-w-32" title={getDomain(story.url)}>
+                <span className="text-primary truncate max-w-32" title={getDomain(story.url)}>
                   {getDomain(story.url)}
                 </span>
               </>

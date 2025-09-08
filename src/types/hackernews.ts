@@ -21,6 +21,8 @@ export interface HackerNewsComment {
   type: 'comment';
   deleted?: boolean;
   dead?: boolean;
+  children?: HackerNewsComment[];
+  depth?: number;
 }
 
 export type StoryType = 'top' | 'new' | 'best';
