@@ -3,7 +3,7 @@
 import { useMemo, useCallback, useState, useEffect } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Pin, PinOff, TrendingUp, Clock, Trophy, HelpCircle, Eye } from 'lucide-react';
+import { Pin, PinOff, TrendingUp, Clock, Trophy, HelpCircle, Eye, ArrowLeft } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { StoryType, HackerNewsStory } from '@/types/hackernews';
@@ -22,10 +22,22 @@ import { analytics } from '@/lib/analytics';
 
 export default function Home() {
   const [showBookmarks, setShowBookmarks] = useState(false);
+  const [scrollThreshold, setScrollThreshold] = useState(200);
 
   // Track app initialization
   useEffect(() => {
     analytics.trackAppLoad();
+  }, []);
+
+  // Adjust infinite scroll threshold based on viewport size
+  useEffect(() => {
+    const updateThreshold = () => {
+      if (typeof window === 'undefined') return;
+      setScrollThreshold(window.innerWidth < 768 ? 500 : 200);
+    };
+    updateThreshold();
+    window.addEventListener('resize', updateThreshold);
+    return () => window.removeEventListener('resize', updateThreshold);
   }, []);
 
   const {
@@ -95,25 +107,27 @@ export default function Home() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-background">
-        <div className="flex h-screen">
+        <div className="flex h-screen flex-col md:flex-row">
           {/* Left Panel - Stories */}
-          <div className="flex-1 flex flex-col max-w-2xl">
+          <div className="flex-1 flex flex-col md:max-w-2xl w-full">
             {/* Header */}
-            <header className="border-b border-border p-4 flex-shrink-0">
+            <header className="border-b border-border p-4 flex-shrink-0 sticky top-0 z-20 bg-background">
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-xl font-bold">Hacker News</h1>
                   <p className="text-sm text-muted-foreground">A read-only version of Hacker News with a slightly modern UI.</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <ConnectionStatus
-                    status={
-                      loading ? 'connecting' :
-                      connected ? 'connected' :
-                      error ? 'error' : 'disconnected'
-                    }
-                    onRetry={error ? refetchStories : undefined}
-                  />
+                  <div className="hidden md:block">
+                    <ConnectionStatus
+                      status={
+                        loading ? 'connecting' :
+                        connected ? 'connected' :
+                        error ? 'error' : 'disconnected'
+                      }
+                      onRetry={error ? refetchStories : undefined}
+                    />
+                  </div>
                   <Button
                     variant={showBookmarks ? "default" : "outline"}
                     size="icon"
@@ -126,17 +140,21 @@ export default function Home() {
                       <Pin className="h-[1.2rem] w-[1.2rem]" />
                     )}
                   </Button>
-                  <ThemeSwitcher />
+                  <div className="hidden md:block">
+                    <ThemeSwitcher />
+                  </div>
                   <ThemeToggle />
                 </div>
               </div>
 
               {!showBookmarks && (
-                <TabNavigation
-                  activeTab={activeTab}
-                  onTabChange={handleTabChange}
-                  tabs={tabs}
-                />
+                <div className="mt-4 -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto no-scrollbar">
+                  <TabNavigation
+                    activeTab={activeTab}
+                    onTabChange={handleTabChange}
+                    tabs={tabs}
+                  />
+                </div>
               )}
             </header>
 
@@ -151,47 +169,89 @@ export default function Home() {
                   title="Failed to load stories"
                 />
               ) : (
-                  <InfiniteScroll
-                    hasMore={hasMoreStories && !showBookmarks}
-                    loading={loadingMore}
-                    onLoadMore={handleLoadMoreStories}
-                    threshold={200}
-                    className="h-full"
-                  >
-                  <ScrollArea className="h-full">
-                    <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
-                      {filteredStories.map((story, index) => (
-                        <StoryCard
-                          key={story.id}
-                          story={story}
-                          index={showBookmarks ? index + 1 : index}
-                          isSelected={selectedStory?.id === story.id}
-                          isRead={isRead(story.id)}
-                          isBookmarked={isBookmarked(story.id)}
-                          onClick={handleStoryClick}
-                          onMarkAsUnread={markAsUnread}
-                          onToggleBookmark={toggleBookmark}
-                        />
-                      ))}
+                <>
+                  {/* Mobile: native scroll container */}
+                  <div className="md:hidden h-full overflow-y-auto">
+                    <InfiniteScroll
+                      hasMore={hasMoreStories && !showBookmarks}
+                      loading={loadingMore}
+                      onLoadMore={handleLoadMoreStories}
+                      threshold={scrollThreshold}
+                      className="h-full"
+                    >
+                      <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
+                        {filteredStories.map((story, index) => (
+                          <StoryCard
+                            key={story.id}
+                            story={story}
+                            index={showBookmarks ? index + 1 : index}
+                            isSelected={selectedStory?.id === story.id}
+                            isRead={isRead(story.id)}
+                            isBookmarked={isBookmarked(story.id)}
+                            onClick={handleStoryClick}
+                            onMarkAsUnread={markAsUnread}
+                            onToggleBookmark={toggleBookmark}
+                          />
+                        ))}
 
-                      {/* Load More Button as fallback */}
-                      {!showBookmarks && (
-                        <LoadMoreButton
-                          hasMore={hasMoreStories}
-                          loading={loadingMore}
-                          onLoadMore={handleLoadMoreStories}
-                          showDebugInfo={true}
-                        />
-                      )}
-                    </div>
-                  </ScrollArea>
-                </InfiniteScroll>
+                        {/* Load More Button as fallback */}
+                        {!showBookmarks && (
+                          <LoadMoreButton
+                            hasMore={hasMoreStories}
+                            loading={loadingMore}
+                            onLoadMore={handleLoadMoreStories}
+                            showDebugInfo={true}
+                          />
+                        )}
+                      </div>
+                    </InfiniteScroll>
+                  </div>
+
+                  {/* Desktop: ScrollArea */}
+                  <div className="hidden md:block h-full">
+                    <InfiniteScroll
+                      hasMore={hasMoreStories && !showBookmarks}
+                      loading={loadingMore}
+                      onLoadMore={handleLoadMoreStories}
+                      threshold={scrollThreshold}
+                      className="h-full"
+                    >
+                      <ScrollArea className="h-full">
+                        <div role="region" aria-label={showBookmarks ? "Bookmarked stories" : `${activeTab} stories`}>
+                          {filteredStories.map((story, index) => (
+                            <StoryCard
+                              key={story.id}
+                              story={story}
+                              index={showBookmarks ? index + 1 : index}
+                              isSelected={selectedStory?.id === story.id}
+                              isRead={isRead(story.id)}
+                              isBookmarked={isBookmarked(story.id)}
+                              onClick={handleStoryClick}
+                              onMarkAsUnread={markAsUnread}
+                              onToggleBookmark={toggleBookmark}
+                            />
+                          ))}
+
+                          {/* Load More Button as fallback */}
+                          {!showBookmarks && (
+                            <LoadMoreButton
+                              hasMore={hasMoreStories}
+                              loading={loadingMore}
+                              onLoadMore={handleLoadMoreStories}
+                              showDebugInfo={true}
+                            />
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </InfiniteScroll>
+                  </div>
+                </>
               )}
             </div>
           </div>
 
-          {/* Right Panel - Comments - Full Height */}
-          <div className="flex-1 border-l border-border flex flex-col h-full">
+          {/* Right Panel - Comments - Full Height (desktop) */}
+          <div className="hidden md:flex flex-1 border-l border-border flex-col h-full">
             <StoryDetail
               key={selectedStory?.id || 'no-story'}
               story={selectedStory}
@@ -200,6 +260,23 @@ export default function Home() {
             />
           </div>
         </div>
+
+        {/* Mobile Story Detail Overlay */}
+        {selectedStory && (
+          <div className="md:hidden fixed inset-0 z-40 bg-background pb-[env(safe-area-inset-bottom)] pt-14">
+            <div className="absolute left-2 top-2 z-50">
+              <Button variant="outline" size="icon" onClick={clearSelection} aria-label="Back to stories">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </div>
+            <StoryDetail
+              key={`mobile-${selectedStory.id}`}
+              story={selectedStory}
+              isBookmarked={isBookmarked(selectedStory.id)}
+              onToggleBookmark={() => toggleBookmark(selectedStory.id)}
+            />
+          </div>
+        )}
       </div>
     </ErrorBoundary>
   );
